@@ -1,0 +1,148 @@
+import React from 'react';
+
+type Color = string;
+
+interface Param {
+    id: number;
+    name: string;
+    type: 'string';
+}
+
+interface ParamValue {
+    paramId: number;
+    value: string;
+}
+
+interface Model {
+    paramValues: ParamValue[];
+    colors: Color[];
+}
+
+interface Props {
+    params: Param[];
+    model: Model;
+}
+
+interface State {
+    paramValues: ParamValue[];
+}
+
+class ParamEditor extends React.Component<Props, State> {
+    constructor(props: Props) {
+        super(props);
+        this.state = {
+            paramValues: props.model.paramValues
+        };
+    }
+
+    public getModel(): Model {
+        return {
+            ...this.props.model,
+            paramValues: this.state.paramValues,
+        };
+    }
+
+    private handleParamChange = (paramId: number, value: string) => {
+        this.setState((prevState) => {
+            const existingValueIndex = prevState.paramValues.findIndex(pv => pv.paramId === paramId);
+            let newParamValues;
+
+            if (existingValueIndex !== -1) {
+                newParamValues = [...prevState.paramValues];
+                newParamValues[existingValueIndex] = { ...newParamValues[existingValueIndex], value };
+            } else {
+                newParamValues = [...prevState.paramValues, { paramId, value }];
+            }
+
+            return { paramValues: newParamValues };
+        });
+    };
+
+    private getParamValue = (paramId: number): string => {
+        const paramValue = this.state.paramValues.find(pv => pv.paramId === paramId);
+        return paramValue ? paramValue.value : '';
+    };
+
+    render() {
+        const { params } = this.props;
+
+        return (
+            <div style={styles.container}>
+                {params.map((param) => (
+                    <div key={param.id} style={styles.fieldRow}>
+                        <label style={styles.label}>{param.name}</label>
+                        {param.type === 'string' && (
+                            <input
+                                type="text"
+                                value={this.getParamValue(param.id)}
+                                onChange={(e) => this.handleParamChange(param.id, e.target.value)}
+                                style={styles.input}
+                            />
+                        )}
+                    </div>
+                ))}
+            </div>
+        );
+    }
+}
+
+const styles = {
+    container: {
+        display: 'flex',
+        flexDirection: 'column' as 'column',
+        gap: '10px',
+        padding: '20px',
+        maxWidth: '400px'
+    },
+    fieldRow: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    label: {
+        fontWeight: 'bold',
+        marginRight: '20px'
+    },
+    input: {
+        padding: '5px',
+        flexGrow: 1
+    }
+};
+
+const params: Param[] = [
+    { id: 1, name: "Назначение", type: "string" },
+    { id: 2, name: "Длина", type: "string" }
+];
+
+const model: Model = {
+    paramValues: [
+        { paramId: 1, value: "повседневное" },
+        { paramId: 2, value: "макси" }
+    ],
+    colors: []
+};
+
+const App = () => {
+    const editorRef = React.useRef<ParamEditor>(null);
+
+    const showModelInConsole = () => {
+        if (editorRef.current) {
+            console.log(editorRef.current.getModel());
+        }
+    };
+
+    return (
+        <div>
+            <ParamEditor 
+                ref={editorRef} 
+                params={params} 
+                model={model} 
+            />
+            <button onClick={showModelInConsole} style={{marginTop: '20px'}}>
+                Get Model
+            </button>
+        </div>
+    );
+};
+
+export default App;
